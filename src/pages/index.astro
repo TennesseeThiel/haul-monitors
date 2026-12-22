@@ -2,8 +2,6 @@
 import { Picture } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Quote from '../components/Quote';
-import Jobs from '../components/Jobs.astro';
-import { homeJobs } from '../data/jobs';
 import crew from '../assets/brothers-on-the-job.jpg';
 import truck from '../assets/truck-side.jpg';
 import office from '../assets/office-load.jpg';
@@ -59,8 +57,6 @@ const priceList = fits.map(([example, load], i) => {
       <li><h3>We sort it</h3><p>Donate first, recycle second, and properly dispose of the rest.</p></li>
     </ol>
   </section>
-
-  <Jobs jobs={homeJobs} heading="Fresh off the truck" />
 
   <section class="services" id="services">
     <div class="services-grid">

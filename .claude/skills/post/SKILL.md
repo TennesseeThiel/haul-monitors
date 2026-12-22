@@ -42,7 +42,7 @@ First see whether `--crop`, or a different part of the video, removes it. Then l
 | Both | It passes both tests |
 | Nowhere | Blurry, dark, dull or a repeat. Say why in one line. |
 
-Website spots are the service pages, by `slug` in `src/data/services.ts`. Choose one or two that fit. Set `home` only for the very best, because the homepage shows about four. A video goes on the website only if it shows something a photo can't.
+Website spots are the service pages, by `slug` in `src/data/services.ts`. Choose one or two that fit. The homepage has no job photos section: the owner had it removed, so don't add one back. A photo can only reach the homepage by replacing one of the three in the table below. A video goes on the website only if it shows something a photo can't.
 
 ### Replacing a photo that is already on the site
 
@@ -53,7 +53,7 @@ The owner wants a better photo to take the place of a weaker one, without being 
 | Homepage, full width | `truck` in `src/pages/index.astro` | Our whole truck, wide, with room around it. At least 2000 pixels wide. |
 | Homepage, "Two brothers from Tempe" | `crew` in `src/pages/index.astro` | The brothers themselves. If you aren't sure who is in it, ask. |
 | Homepage, "What we haul" | `office` in `src/pages/index.astro` | A real load, upright. Its caption has to change too. |
-| Service pages and homepage jobs | `src/data/jobs.json` | The same kind of job |
+| Service pages | `src/data/jobs.json` | The same kind of job |
 
 ### Changing the pages around a photo
 
@@ -98,7 +98,7 @@ If no entry in `drop/log.json` has `"status": "sent"` or `"live"`, show the owne
 
 ## 7. Publish to the website
 
-1. Add each job to `src/data/jobs.json`: `{"added": "2026-12-22", "services": ["appliance-removal"], "home": false, "caption": "...", "media": [{"type": "photo", "file": "<name>", "alt": "..."}]}`. A before and after is two photos, in that order.
+1. Add each job to `src/data/jobs.json`: `{"added": "2026-12-22", "services": ["appliance-removal"], "caption": "...", "media": [{"type": "photo", "file": "<name>", "alt": "..."}]}`. A before and after is two photos, in that order.
    To replace a job, swap its entry and delete the old files from `src/assets/jobs/` and `public/jobs/`. To replace a homepage photo, change its `import`, `alt` and any caption in `src/pages/index.astro`, then delete the old file from `src/assets/` if nothing else uses it. Git keeps the old one, so it can come back. Only ever delete site copies, never the owner's originals.
    The page crops those three photos, and differently on phones. Run `npx astro dev`, take pictures at 1440 and 500 wide (`"/c/Program Files/Google/Chrome/Application/chrome.exe" --headless --hide-scrollbars --virtual-time-budget=8000 --window-size=1440,7000 --screenshot=<full Windows path>.png http://localhost:4321/`), and look. If the crop cuts off the subject, change that photo's `object-position` in `src/styles/global.css`. Stop the server after.
 2. Run `node .claude/skills/post/media.mjs check`, `npx astro check` and `npx astro build`. Fix anything that fails.

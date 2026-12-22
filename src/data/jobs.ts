@@ -14,8 +14,6 @@ export type Job = {
   added: string;
   /** Pages it shows on, like appliance-removal */
   services: string[];
-  /** Also show it on the homepage */
-  home?: boolean;
   /** One short sentence under the picture */
   caption: string;
   /** One picture or video, or exactly two photos: before, then after */
@@ -28,7 +26,7 @@ const pictures = import.meta.glob<ImageMetadata>('../assets/jobs/*.jpg', { eager
 const jobs = (list as Job[]).map((job) => {
   const wrong = (why: string) => new Error(`jobs.json, "${job.caption}": ${why}`);
   if (!job.caption || !/^\d{4}-\d\d-\d\d$/.test(job.added)) throw wrong('needs a caption and a day like 2026-12-22');
-  if (!job.services.length && !job.home) throw wrong('has no page to show on');
+  if (!job.services.length) throw wrong('has no page to show on');
   for (const slug of job.services) if (!services.some((s) => s.slug === slug)) throw wrong(`there is no page called ${slug}`);
   if (job.media.length !== 1 && !(job.media.length === 2 && job.media.every((m) => m.type === 'photo'))) throw wrong('needs one picture or video, or two photos');
   const media = job.media.map((m) => {
@@ -42,7 +40,3 @@ const jobs = (list as Job[]).map((job) => {
 
 export type ShownJob = (typeof jobs)[number];
 export const jobsFor = (slug: string) => jobs.filter((job) => job.services.includes(slug)).slice(0, 6);
-
-/** Enough to fill one row on a wide screen. A before and after takes two of the four spots. */
-let spots = 4;
-export const homeJobs = jobs.filter((job) => job.home && (spots -= job.media.length) >= 0);
