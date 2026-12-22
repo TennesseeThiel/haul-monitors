@@ -1,0 +1,78 @@
+---
+import '@fontsource-variable/archivo/wdth.css';
+import '../styles/global.css';
+import archivo from '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url';
+import { business } from '../data/business';
+import { services } from '../data/services';
+import { cities } from '../data/cities';
+
+interface Props { title: string; description: string; schema?: object; noindex?: boolean }
+const { title, description, schema: extra, noindex } = Astro.props;
+const canonical = new URL(Astro.url.pathname.replace(/(\.html|\/)$/, '').replace(/^\/index$/, '/') || '/', Astro.site);
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'LocalBusiness',
+  '@id': new URL('/#business', Astro.site).href,
+  name: business.name,
+  description: 'Locally owned junk removal and cleanouts in Tempe, Phoenix and nearby cities.',
+  url: Astro.site!.href,
+  image: new URL('/share.jpg', Astro.site).href,
+  telephone: business.tel,
+  email: business.email,
+  priceRange: '$100 to $550+',
+  address: { '@type': 'PostalAddress', addressLocality: 'Tempe', addressRegion: 'AZ', addressCountry: 'US' },
+  areaServed: business.cities.map((name) => ({ '@type': 'City', name: `${name}, AZ` })),
+  sameAs: business.socials.map((s) => s.url),
+};
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href={archivo} as="font" type="font/woff2" crossorigin />
+    <meta name="theme-color" content="#ee7b1d" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={business.name} />
+    <meta property="og:image" content={new URL('/share.jpg', Astro.site)} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The white Haul Monitors truck" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <script is:inline>
+      // Remember taps on the item buttons until the price tool has loaded.
+      window.__taps = [];
+      addEventListener('click', (e) => { const b = e.target.closest?.('[data-item]'); if (b && window.__taps) window.__taps.push(b.dataset.item); }, true);
+    </script>
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(extra ? [schema, extra] : schema)} />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top">
+      <a class="wordmark" href="/" aria-label="Haul Monitors home">Haul Monitors</a>
+      <nav aria-label="Main"><a href="/#services">What we haul</a><a href="/#about">About us</a></nav>
+      <a class="call" href={`tel:${business.tel}`}><span>Call or text</span> {business.phone}</a>
+    </header>
+    <main id="main"><slot /></main>
+    <footer class="foot">
+      <p class="foot-big">Got junk in the Valley? <a href={`tel:${business.tel}`}>{business.phone}</a></p>
+      <nav class="foot-links" aria-label="Services and cities">
+        <ul>{services.map((s) => <li><a href={`/${s.slug}`}>{s.name}</a></li>)}</ul>
+        <ul>{cities.map((c) => <li><a href={`/${c.slug}`}>{c.name}</a></li>)}</ul>
+      </nav>
+      <div class="foot-row">
+        <a href={`mailto:${business.email}`}>{business.email}</a>
+        <nav aria-label="Social media">
+          {business.socials.map((s) => <a href={s.url} rel="noopener">{s.name}</a>)}
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

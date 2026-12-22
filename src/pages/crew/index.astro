@@ -1,0 +1,143 @@
+---
+import '@fontsource-variable/archivo/wdth.css';
+import '../../styles/global.css';
+import { env } from 'cloudflare:workers';
+import { isCrew, isSetUp, logIn, logOut } from '../../lib/crew-auth';
+import { visitorKey } from '../../lib/visitor';
+import { calendarLink, prettyPhone, textLink, when, type Lead } from '../../lib/leads';
+import { TIME_ZONE, isDay, isSlot, slots } from '../../data/schedule';
+
+export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+Astro.response.headers.set('Referrer-Policy', 'no-referrer');
+
+let crew = await isCrew(Astro.cookies);
+let problem = '';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData().catch(() => new FormData());
+  const get = (key: string) => String(form.get(key) ?? '');
+  const action = get('action');
+  if (action === 'login') {
+    const { success } = await env.LOGIN_LIMIT.limit({ key: visitorKey(Astro.request) });
+    if (!success) problem = 'Too many tries. Wait a minute.';
+    else if (await logIn(get('password'), Astro.cookies, Astro.url.protocol === 'https:')) return Astro.redirect('/crew', 303);
+    else problem = 'That password isn’t right.';
+  } else if (crew && action === 'logout') {
+    logOut(Astro.cookies);
+    return Astro.redirect('/crew', 303);
+  } else if (crew && action === 'book') {
+    const day = get('day');
+    const slot = get('slot');
+    if (isDay(day) && isSlot(slot)) {
+      await env.LEADS.prepare("UPDATE leads SET status = 'booked', day = ?, slot = ? WHERE id = ?").bind(day, slot, get('id')).run();
+      return Astro.redirect('/crew', 303);
+    }
+    problem = 'Pick a day and a window to book it.';
+  } else if (crew && ['new', 'done', 'closed'].includes(get('status'))) {
+    await env.LEADS.prepare('UPDATE leads SET status = ? WHERE id = ?').bind(get('status'), get('id')).run();
+    return Astro.redirect('/crew', 303);
+  }
+}
+
+// Booked jobs are fetched on their own, so a flood of new requests can never push one off the page.
+const [fresh, booked, finished] = crew
+  ? (await env.LEADS.batch<Lead>([
+      env.LEADS.prepare("SELECT * FROM leads WHERE status = 'new' ORDER BY created_at DESC LIMIT 500"),
+      env.LEADS.prepare("SELECT * FROM leads WHERE status = 'booked' ORDER BY day, slot"),
+      env.LEADS.prepare("SELECT * FROM leads WHERE status IN ('done', 'closed') ORDER BY created_at DESC LIMIT 100"),
+    ])).map((r) => r.results)
+  : [];
+const groups = [
+  { title: 'New', leads: fresh ?? [], empty: 'No new requests right now.' },
+  { title: 'Booked', leads: booked ?? [], empty: 'Nothing booked yet.' },
+  { title: 'Finished', leads: finished ?? [], empty: '' },
+];
+const received = (utc: string) =>
+  new Intl.DateTimeFormat('en-US', { timeZone: TIME_ZONE, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(`${utc.replace(' ', 'T')}Z`));
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Crew | Haul Monitors</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body class="crew">
+    <header>
+      <a class="wordmark" href="/">Haul Monitors</a>
+      {crew && <form method="post"><button name="action" value="logout" class="link">Log out</button></form>}
+    </header>
+    <main>
+      {problem && <p class="error" role="alert">{problem}</p>}
+      {!crew ? (
+        <section class="login">
+          <h1>Crew only</h1>
+          {isSetUp() ? (
+            <form method="post">
+              <input type="text" name="username" value="crew" autocomplete="username" hidden />
+              <label>Password<input type="password" name="password" autocomplete="current-password" required /></label>
+              <button class="button" name="action" value="login">Log in</button>
+            </form>
+          ) : <p>No crew password is set yet, so this page is locked.</p>}
+        </section>
+      ) : groups.map((group) => (group.leads.length > 0 || group.empty) && (
+        <section>
+          <h2>{group.title}{group.leads.length > 0 && <span>{group.leads.length}</span>}</h2>
+          {group.leads.length === 0 && <p>{group.empty}</p>}
+          {group.leads.map((lead) => {
+            const calendar = calendarLink(lead);
+            const open = lead.status === 'new' || lead.status === 'booked';
+            return (
+              <article>
+                <div class="lead-top">
+                  <h3>{lead.name}</h3>
+                  <p>{when(lead)}</p>
+                </div>
+                <dl>
+                  <div><dt>Haul</dt><dd>{lead.items}</dd></div>
+                  <div><dt>Estimate</dt><dd>{lead.estimate}</dd></div>
+                  <div><dt>ZIP</dt><dd>{lead.zip}</dd></div>
+                  <div><dt>Phone</dt><dd><a href={`tel:+1${lead.phone}`}>{prettyPhone(lead.phone)}</a></dd></div>
+                  {lead.notes && <div><dt>Notes</dt><dd class="notes">{lead.notes}</dd></div>}
+                  <div><dt>Sent</dt><dd>{received(lead.created_at)}</dd></div>
+                </dl>
+                <div class="photos">
+                  {(JSON.parse(lead.photo_keys) as string[]).map((key, i) => (
+                    <a href={`/crew/photo/${key}`} target="_blank"><img src={`/crew/photo/${key}`} alt={`Customer photo ${i + 1}`} loading="lazy" /></a>
+                  ))}
+                </div>
+                {open && (
+                  <>
+                    <div class="actions">
+                      <a class="button" href={textLink(lead)}>Text {lead.name.split(/\s+/)[0]}</a>
+                      {lead.status === 'booked' && calendar && <a class="button light" href={calendar} target="_blank" rel="noreferrer">Add to Google Calendar</a>}
+                    </div>
+                    <form method="post" class="book">
+                      <input type="hidden" name="id" value={lead.id} />
+                      <label>Day<input type="date" name="day" value={lead.day} required /></label>
+                      <label>Window<select name="slot" required>
+                        {!lead.slot && <option value="">Pick one</option>}
+                        {slots.map((s) => <option value={s.id} selected={s.id === lead.slot}>{s.label}</option>)}
+                      </select></label>
+                      <button class="button light" name="action" value="book">{lead.status === 'booked' ? 'Change time' : 'Mark booked'}</button>
+                    </form>
+                  </>
+                )}
+                <form method="post" class="status">
+                  <input type="hidden" name="id" value={lead.id} />
+                  {lead.status === 'booked' && <button class="link" name="status" value="done">Job done</button>}
+                  {open && <button class="link" name="status" value="closed">Didn’t work out</button>}
+                  {!open && <button class="link" name="status" value="new">Reopen</button>}
+                </form>
+              </article>
+            );
+          })}
+        </section>
+      ))}
+    </main>
+  </body>
+</html>

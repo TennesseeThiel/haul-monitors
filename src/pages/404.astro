@@ -1,0 +1,13 @@
+---
+import Base from '../layouts/Base.astro';
+import { business } from '../data/business';
+---
+<Base title="Page not found | Haul Monitors" description="That page isn't here. Head to the homepage for junk removal prices in Tempe and the East Valley." noindex>
+  <section class="hero quiet">
+    <div class="hero-copy">
+      <h1>That page got hauled off.</h1>
+      <p>The price tool and everything else is on the homepage.</p>
+      <p class="quiet-actions"><a class="button" href="/">Go to the homepage</a><a href={`tel:${business.tel}`}>Or call {business.phone}</a></p>
+    </div>
+  </section>
+</Base>

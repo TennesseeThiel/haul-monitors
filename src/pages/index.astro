@@ -1,0 +1,76 @@
+---
+import { Picture } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Quote from '../components/Quote';
+import crew from '../assets/brothers-on-the-job.jpg';
+import truck from '../assets/truck-side.jpg';
+import office from '../assets/office-load.jpg';
+import { services } from '../data/services';
+import { estimate, tiers, type ItemId } from '../data/pricing';
+import { cities } from '../data/cities';
+
+// Each example goes through the real price tool, so the list can't drift from it.
+const fits: [string, ItemId[]][] = [
+  ['One couch, or one fridge', ['couch']],
+  ['A couch and a fridge', ['couch', 'fridge']],
+  ['A couch, fridge, dresser and desk', ['couch', 'fridge', 'dresser', 'desk']],
+  ['Two couches, a fridge, a mattress, a dresser, a desk and a dozen bags', ['couch', 'couch', 'fridge', 'mattress', 'dresser', 'desk', ...Array<ItemId>(12).fill('bag')]],
+];
+const priceList = fits.map(([example, load], i) => {
+  if (estimate(load).tier !== tiers[i]) throw new Error(`"${example}" is not a ${tiers[i]!.name} load any more`);
+  return { ...tiers[i]!, example };
+});
+---
+<Base
+  title="Junk Removal in Tempe, AZ | Haul Monitors"
+  description="Two Tempe brothers with a truck. Tap what you need gone, see your price range, and book junk removal in Tempe, Mesa, Gilbert, Chandler, Scottsdale and Phoenix."
+>
+  <Quote client:load accent="See your price first." />
+
+  <Picture class="truck-photo" src={truck} formats={['avif', 'webp']} widths={[640, 1200, 1800, 2400]} sizes="100vw" alt="The white Haul Monitors stake bed truck parked on a palm-lined street" />
+
+  <section class="brothers" id="about">
+    <Picture src={crew} formats={['avif', 'webp']} widths={[480, 800, 1200]} sizes="(min-width: 900px) 44vw, 100vw" alt="Two Haul Monitors crew members on the job, one loading the truck behind the other" />
+    <div>
+      <h2>Two brothers from Tempe.</h2>
+      <p>We were born and raised here. We went to Marcos de Niza High School, then ASU. When you book Haul Monitors, you get people who grew up in these neighborhoods.</p>
+      <p>We started this because we saw a need for a hauling company that actually shows up on time, communicates clearly and treats people with respect. We leave every place cleaner than we found it.</p>
+    </div>
+  </section>
+
+  <section class="prices">
+    <div>
+      <h2>What it costs</h2>
+      <p>You pay for the truck floor your load takes up. The crew confirms the price in person.</p>
+    </div>
+    <dl>
+      {priceList.map((t) => <div><dt>{t.name}<span>{t.example}</span></dt><dd>{t.price}</dd></div>)}
+    </dl>
+  </section>
+
+  <section class="how">
+    <h2>How pickup day goes</h2>
+    <ol>
+      <li><h3>You pick a time</h3><p>Choose a day and a 2-hour window. We text you to confirm it.</p></li>
+      <li><h3>We look it over</h3><p>The crew checks the load and confirms your price. No hidden fees.</p></li>
+      <li><h3>We haul it</h3><p>You point. We do the lifting.</p></li>
+      <li><h3>We sort it</h3><p>Donate first, recycle second, and properly dispose of the rest.</p></li>
+    </ol>
+  </section>
+
+  <section class="services" id="services">
+    <div class="services-grid">
+      <div>
+        <h2>What we haul</h2>
+        <ul>
+          {services.map((s) => <li><h3><a href={`/${s.slug}`}>{s.name}</a></h3><p>{s.blurb}</p></li>)}
+        </ul>
+      </div>
+      <figure>
+        <Picture src={office} formats={['avif', 'webp']} widths={[480, 800, 1200]} sizes="(min-width: 960px) 34vw, 100vw" alt="Office copiers, a large-format printer and boxes loaded on the truck" />
+        <figcaption>Old copiers and printers, on their way out.</figcaption>
+      </figure>
+    </div>
+    <p class="cities">We work in {cities.map((c, i) => <>{i > 0 && (i === cities.length - 1 ? ' and ' : ', ')}<a href={`/${c.slug}`}>{c.name}</a></>)}.</p>
+  </section>
+</Base>

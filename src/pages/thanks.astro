@@ -1,0 +1,13 @@
+---
+import Base from '../layouts/Base.astro';
+import { business } from '../data/business';
+---
+<Base title="Request sent | Haul Monitors" description="We got your pickup request and will text you to confirm the day and time." noindex>
+  <section class="hero quiet">
+    <div class="hero-copy">
+      <h1>Got it. We’ll text you to confirm.</h1>
+      <p>Nothing is booked until you hear from us.</p>
+      <p class="quiet-actions"><a class="button" href="/">Back to the homepage</a><span>Need it today? Call <a href={`tel:${business.tel}`}>{business.phone}</a></span></p>
+    </div>
+  </section>
+</Base>

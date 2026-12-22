@@ -1,0 +1,64 @@
+---
+import Base from '../layouts/Base.astro';
+import Quote from '../components/Quote';
+import { services } from '../data/services';
+import { cities } from '../data/cities';
+import { business } from '../data/business';
+
+export function getStaticPaths() {
+  return [
+    ...services.map((page) => ({ params: { slug: page.slug }, props: { service: page, city: undefined } })),
+    ...cities.map((page) => ({ params: { slug: page.slug }, props: { service: undefined, city: page } })),
+  ];
+}
+
+const { service, city } = Astro.props;
+const page = (service ?? city)!;
+const quiet = ['estate-cleanouts', 'hoarding-cleanouts', 'packing-unpacking'].includes(page.slug);
+const schema = service && {
+  '@context': 'https://schema.org',
+  '@type': 'Service',
+  name: service.name,
+  description: service.description,
+  url: new URL(`/${service.slug}`, Astro.site).href,
+  provider: { '@id': new URL('/#business', Astro.site).href },
+  areaServed: business.cities.map((name) => `${name}, AZ`),
+};
+---
+<Base title={page.title} description={page.description} schema={schema}>
+  <Quote client:load heading={page.heading} intro={page.intro} quiet={quiet} />
+
+  {service && (
+    <section class="detail">
+      <div class="prose">
+        {service.sections.map((s) => <><h2>{s.heading}</h2><p>{s.body}</p></>)}
+      </div>
+      <aside>
+        <h2>What we take</h2>
+        <ul>{service.takes.map((t) => <li>{t}</li>)}</ul>
+      </aside>
+    </section>
+  )}
+
+  {city && (
+    <section class="detail">
+      <div class="prose">
+        <h2>{city.cityPickup.checked ? 'What the city picks up' : 'What to check with the city'}</h2>
+        <p>{city.cityPickup.summary}</p>
+        <ul>{city.cityPickup.points.map((p) => <li>{p}</li>)}</ul>
+        {city.cityPickup.checked
+          ? <p class="source">From <a href={city.cityPickup.sourceUrl} rel="noopener">{city.cityPickup.sourceName}</a>{city.cityPickup.moreSources?.map((m) => <>, <a href={m.url} rel="noopener">{m.name}</a></>)}, checked {city.cityPickup.checked}. Programs change, so confirm there before you set anything out.</p>
+          : <p class="source">Current rules and dates: <a href={city.cityPickup.sourceUrl} rel="noopener">{city.cityPickup.sourceName}</a></p>}
+      </div>
+      <aside>
+        <h2>When to call us</h2>
+        <p>{city.whenToCall}</p>
+      </aside>
+    </section>
+  )}
+
+  <section class="faq">
+    <h2>Good to know</h2>
+    <dl>{page.faqs.map((f) => <div><dt>{f.q}</dt><dd>{f.a}</dd></div>)}</dl>
+  </section>
+</Base>
