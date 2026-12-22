@@ -1,1 +1,9 @@
-[]
+[
+  {
+    "added": "2026-12-22",
+    "services": ["commercial-junk-removal"],
+    "home": false,
+    "caption": "Office copiers and boxes, loaded up and ready to go.",
+    "media": [{ "type": "photo", "file": "office-copiers-on-truck", "alt": "Two office copiers and cardboard boxes on the bed of the Haul Monitors truck" }]
+  }
+]

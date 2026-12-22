@@ -4,12 +4,13 @@ import type { ServicePage } from './page-types';
 export const services: ServicePage[] = [
   {
     slug: 'junk-removal',
-    name: 'Junk removal',
-    blurb: 'Furniture, mattresses, bags, boxes, all of it.',
-    title: 'Junk Removal in Tempe & East Valley | Haul Monitors',
+    related: ['curbside-junk-pickup', 'appliance-removal'],
+    name: 'Furniture and junk removal',
+    blurb: 'Couches, mattresses, bags, boxes, all of it.',
+    title: 'Furniture & Mattress Removal in Tempe | Haul Monitors',
     description:
       'Couches, mattresses, bags and boxes hauled from your home in Tempe and nearby cities. Loads start at $100, and the crew confirms your price in person.',
-    heading: 'Junk removal in Tempe and nearby cities',
+    heading: 'Furniture, mattress and junk removal in Tempe',
     intro:
       "Show us what's going and we'll carry it out, load it and drive it away. It can be one ugly couch or a whole house worth of stuff.",
     takes: [
@@ -24,8 +25,8 @@ export const services: ServicePage[] = [
     ],
     sections: [
       {
-        heading: 'What each load size looks like',
-        body: "Price goes by how much of the truck floor your stuff covers. One couch is about a Small, $100 to $125. A couch, a mattress and a dresser together land around a Medium, $175 to $275. Add a desk, a second dresser and ten boxes and you're likely at a Large, $350 to $450. Anything past that is X-Large, $550 and up. You can tap your items into the truck on our homepage and watch the range change. The crew confirms the real number in person.",
+        heading: 'What couch, mattress and furniture removal costs',
+        body: "Price goes by how much of the truck floor your stuff covers. One couch or one mattress is about a Small, $100 to $125. A couch, a mattress and a dresser together land around a Medium, $175 to $275. Add a desk, a second dresser and ten boxes and you're likely at a Large, $350 to $450. Anything past that is X-Large, $550 and up. You can tap your items into the truck on our homepage and watch the range change. The crew confirms the real number in person.",
       },
       {
         heading: 'Ten minutes of prep that helps',
@@ -57,6 +58,7 @@ export const services: ServicePage[] = [
   },
   {
     slug: 'appliance-removal',
+    related: ['junk-removal', 'garage-attic-cleanouts'],
     name: 'Appliance removal',
     blurb: 'Fridges, washers, dryers and stoves.',
     title: 'Appliance Removal in Tempe, AZ | Haul Monitors',
@@ -110,6 +112,7 @@ export const services: ServicePage[] = [
   },
   {
     slug: 'garage-attic-cleanouts',
+    related: ['storage-unit-cleanout', 'appliance-removal'],
     name: 'Garage and attic cleanouts',
     blurb: 'Get the parking spot back.',
     title: 'Garage Cleanout in Tempe, AZ | Haul Monitors',
@@ -160,6 +163,7 @@ export const services: ServicePage[] = [
   },
   {
     slug: 'curbside-junk-pickup',
+    related: ['junk-removal', 'appliance-removal'],
     name: 'Curbside pickup',
     blurb: 'Leave it out front. We grab it.',
     title: 'Curbside Junk Pickup in Tempe, AZ | Haul Monitors',
@@ -213,6 +217,7 @@ export const services: ServicePage[] = [
   },
   {
     slug: 'estate-cleanouts',
+    related: ['garage-attic-cleanouts', 'packing-unpacking'],
     name: 'Estate cleanouts',
     blurb: 'Handled with care, at your pace.',
     title: 'Estate Cleanouts in Tempe, AZ | Haul Monitors',
@@ -266,6 +271,7 @@ export const services: ServicePage[] = [
   },
   {
     slug: 'commercial-junk-removal',
+    related: ['appliance-removal', 'storage-unit-cleanout'],
     name: 'Commercial junk removal',
     blurb: 'Offices, retail and construction debris.',
     title: 'Commercial Junk Removal in Tempe | Haul Monitors',
@@ -316,6 +322,7 @@ export const services: ServicePage[] = [
   },
   {
     slug: 'hoarding-cleanouts',
+    related: ['estate-cleanouts', 'garage-attic-cleanouts'],
     name: 'Hoarding cleanouts',
     blurb: 'Discreet and judgment-free.',
     title: 'Hoarding Cleanout Help in Tempe | Haul Monitors',
@@ -369,6 +376,7 @@ export const services: ServicePage[] = [
   },
   {
     slug: 'packing-unpacking',
+    related: ['junk-removal', 'storage-unit-cleanout'],
     name: 'Packing and unpacking',
     blurb: 'Extra hands for moving day.',
     title: 'Packing & Unpacking Help in Tempe | Haul Monitors',
@@ -422,6 +430,7 @@ export const services: ServicePage[] = [
   },
   {
     slug: 'storage-unit-cleanout',
+    related: ['junk-removal', 'packing-unpacking'],
     name: 'Storage unit cleanouts',
     blurb: 'Emptied, so you can stop paying for it.',
     title: 'Storage Unit Cleanout in Tempe, AZ | Haul Monitors',

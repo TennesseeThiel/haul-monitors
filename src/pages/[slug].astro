@@ -1,4 +1,5 @@
 ---
+import { Picture } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Quote from '../components/Quote';
 import { services } from '../data/services';
@@ -6,6 +7,7 @@ import { cities } from '../data/cities';
 import { business } from '../data/business';
 import { jobsFor } from '../data/jobs';
 import Jobs from '../components/Jobs.astro';
+import truck from '../assets/truck-side.jpg';
 
 export function getStaticPaths() {
   return [
@@ -16,6 +18,11 @@ export function getStaticPaths() {
 
 const { service, city } = Astro.props;
 const page = (service ?? city)!;
+const related = service?.related.map((slug) => {
+  const found = services.find((s) => s.slug === slug);
+  if (!found) throw new Error(`${service.slug} points to ${slug}, which isn't a page`);
+  return found;
+});
 const quiet = ['estate-cleanouts', 'hoarding-cleanouts', 'packing-unpacking'].includes(page.slug);
 const schema = service && {
   '@context': 'https://schema.org',
@@ -55,7 +62,18 @@ const schema = service && {
       <aside>
         <h2>When to call us</h2>
         <p>{city.whenToCall}</p>
+        <figure>
+          <Picture src={truck} formats={['avif', 'webp']} widths={[480, 800, 1200]} sizes="(min-width: 960px) 36vw, 100vw" alt="The white Haul Monitors stake bed truck, seen from the side" />
+          <figcaption>Look for this truck.</figcaption>
+        </figure>
       </aside>
+    </section>
+  )}
+
+  {city && (
+    <section class="services">
+      <h2>What we haul in {city.name}</h2>
+      <ul>{services.map((s) => <li><h3><a href={`/${s.slug}`}>{s.name}</a></h3><p>{s.blurb}</p></li>)}</ul>
     </section>
   )}
 
@@ -65,4 +83,12 @@ const schema = service && {
     <h2>Good to know</h2>
     <dl>{page.faqs.map((f) => <div><dt>{f.q}</dt><dd>{f.a}</dd></div>)}</dl>
   </section>
+
+  {related && (
+    <section class="services">
+      <h2>Not quite your job?</h2>
+      <ul>{related.map((s) => <li><h3><a href={`/${s.slug}`}>{s.name}</a></h3><p>{s.blurb}</p></li>)}</ul>
+      <p class="cities">We come to {cities.map((c, i) => <>{i > 0 && (i === cities.length - 1 ? ' and ' : ', ')}<a href={`/${c.slug}`}>{c.name}</a></>)}.</p>
+    </section>
+  )}
 </Base>

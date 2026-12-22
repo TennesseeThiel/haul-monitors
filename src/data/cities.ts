@@ -10,10 +10,10 @@ export const cities: CityPage[] = [
   {
     slug: 'tempe',
     name: 'Tempe',
-    title: 'Tempe Bulk Trash or a Junk Hauler? | Haul Monitors',
+    title: 'Tempe Junk Removal or City Bulk Trash? | Haul Monitors',
     description:
       "Two brothers from Tempe who haul couches, fridges and full garages. See your price range, and check the city's bulk trash page before you pay us.",
-    heading: 'Tempe junk pickup from two Tempe brothers',
+    heading: 'Tempe junk removal from two Tempe brothers',
     intro:
       "We were born and raised in Tempe, and this is where the truck lives. If the city will take your stuff, start there. If it won't, or you can't wait, we'll come get it.",
     cityPickup: {
@@ -142,7 +142,7 @@ export const cities: CityPage[] = [
   {
     slug: 'chandler',
     name: 'Chandler',
-    title: 'Chandler Junk Removal: Free or Hired | Haul Monitors',
+    title: 'Chandler Junk Removal & Free City Pickup | Haul Monitors',
     description:
       "Chandler gives trash customers four free bulk pickups or drop-offs a year. Here's how to use them, what they leave out, and when to call a hauler.",
     heading: 'Chandler junk removal: use your free pickups first',

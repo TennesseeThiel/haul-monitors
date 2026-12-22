@@ -1,6 +1,6 @@
 ---
 name: post
-description: Sort the photos and videos in drop/, then publish them to the Haul Monitors website, to Facebook and Instagram, or to both.
+description: Sort the photos and videos in drop/, then publish them to the Haul Monitors website, to social media (Facebook, Instagram and Google), or to both.
 disable-model-invocation: true
 argument-hint: "[anything worth knowing about these files]"
 ---
@@ -18,6 +18,7 @@ Run `node .claude/skills/post/media.mjs scan`. (If `node` isn't found, it is in 
 - `alreadyInLog` means the file was handled before. If it was `held`, skip it unless the owner has now said yes to it. If a platform there says `sending`, a past run stopped halfway: search Buffer with `list_posts` before doing anything, and post only where it is missing.
 - `sameAs` is a second copy. An iPhone Live Photo is a photo plus a 2 to 3 second video with the same name: use the photo.
 - Treat near-identical shots as one and use the best.
+- The owner may drop photos they gave us before. Compare each one with the pictures in `src/assets/` and `src/assets/jobs/`. A shot that is already on the website can still go to socials if it hasn't been posted there (check the log and `list_posts`), but never add it to the website a second time.
 
 ## 2. Hold anything private
 
@@ -67,12 +68,15 @@ Leave these alone unless the owner asks for that exact change: page addresses, p
 
 Facebook and Instagram always get the same picture and the same caption. Several good shots of one job make one post with up to 10 photos, not several posts.
 
+Everything that goes to socials also goes to the Google Business Profile, as one photo: the best one of the job, or a frame of the video. People see it while they are choosing a hauler on Google Search and Maps, so if none of the pictures makes sense to a stranger there, skip Google for that post and say so.
+
 ## 4. Write
 
 Only say what the picture, the owner's notes or the site already prove. Don't guess the city, the customer, the weight, the price, how long it took, or whether things were donated or recycled. **Never say or hint that we are insured, licensed or bonded: we are not.** Never name a customer or an address.
 
 - Voice: two brothers from Tempe with a truck. Short, warm, a little funny. No hype, no corporate words. Don't joke about hoarding or estate jobs, or about the person whose stuff it is.
 - Social caption: a first line that works alone, one or two more sentences, then how to reach us: `Text us a photo of yours: (602) 529-6380 or haul-monitors.com`. End with 3 to 5 hashtags, such as #junkremoval #tempeaz #haulmonitors. Stay under 600 characters.
+- Google text: the same caption without the "how to reach us" line and without hashtags. No phone number, email, @name or web address anywhere in it: Google can reject the post for those. The button does that job.
 - Website caption: one sentence, no hashtags. Alt text: what the picture shows, for someone who can't see it.
 
 ## 5. Prepare the copies
@@ -80,7 +84,7 @@ Only say what the picture, the owner's notes or the site already prove. Don't gu
 Never publish an original. It can carry the GPS location of a customer's home. These commands remove it:
 
 - `media.mjs photo <file> site <name>` and `media.mjs photo <file> social <name>`. Options: `--rotate 90`, `--crop left,top,width,height` in percent, `--ratio 4:5`, `--pad`.
-- `media.mjs video <file> site <name>` (up to 20 seconds, silent) and `media.mjs video <file> social <name>` (3 to 90 seconds). Pick the good part with `--start` and `--seconds`.
+- `media.mjs video <file> site <name>` (up to 20 seconds, silent) and `media.mjs video <file> social <name>` (3 to 90 seconds). Pick the good part with `--start` and `--seconds`. The social one also saves `drop/ready/<name>-still.jpg` for Google. Open it, and if it's dull or blurry, run it again with `--still 6` to take the frame from second 6 of the finished clip.
 
 - `media.mjs photo <file> spot <name>` is only for the three homepage photos in the table above. It keeps more detail.
 
@@ -90,7 +94,7 @@ You can't hear, so social videos go out silent. Use `--sound` only if the owner 
 
 ## 6. First time only: show the owner
 
-If no entry in `drop/log.json` has `"status": "sent"` or `"live"`, show the owner the whole batch first: each file, where it goes and the exact caption. Wait for a yes. After that first approved batch, publish without asking, except for held files.
+If no entry in `drop/log.json` has `"status": "sent"` or `"live"`, show the owner the whole batch first: each file, where it goes, the exact caption and the Google text. Wait for a yes. After that first approved batch, publish without asking, except for held files.
 
 ## 7. Publish to the website
 
@@ -102,18 +106,21 @@ If no entry in `drop/log.json` has `"status": "sent"` or `"live"`, show the owne
 4. Push to `main`. If GitHub refuses, run `git pull --rebase` and push again; never force it. Cloudflare then publishes the site by itself. If the change isn't live after about 5 minutes, automatic publishing may not be connected: tell the owner, and don't try to get around it.
 5. Open the live page and check that the picture is there. For a video, also check that `https://haul-monitors.com/clips/<name>.mp4` answers. Only then log `{"website": {"status": "live", "pages": [...]}}`.
 
-## 8. Publish to Facebook and Instagram
+## 8. Publish to Facebook, Instagram and Google
 
 Use the Buffer tools. If they are missing, tell the owner to type `/mcp`, click buffer, then Reconnect, and carry on with the website.
 
-1. `get_account`, then `list_channels`. Use the Facebook page and the Instagram business account called Haul Monitors. Stop if either is missing or disconnected.
-2. `upload_asset` with `file` (name and exact size), then send the file with the curl command it gives. Wait until `list_assets` says `ready`. Both platforms can use the same asset.
-3. Log `{"instagram": {"status": "sending"}, "facebook": {"status": "sending"}}` **before** creating posts, so a crash can't lead to posting twice.
-4. `create_post` once for each platform with the same `text` and `assets`, and `schedulingType: "automatic"`.
+1. `get_account`, then `list_channels`. Use the Facebook page, the Instagram business account and the Google Business Profile (`googlebusiness`) called Haul Monitors. If one is missing or disconnected, tell the owner which one to reconnect in Buffer, post to the others, and leave the file in `drop/` so the next run can fill the gap.
+2. `upload_asset` with `file` (name and exact size), then send the file with the curl command it gives. Wait until `list_assets` says `ready`. All three can use the same photo. For a video, upload the still too.
+3. Log `{"instagram": {"status": "sending"}, "facebook": {"status": "sending"}, "google": {"status": "sending"}}` **before** creating posts, so a crash can't lead to posting twice.
+4. `create_post` once for each platform with `schedulingType: "automatic"`. Facebook and Instagram get the same `text` and `assets`.
    - Photos: `metadata.instagram` is `{"type": "post", "shouldShareToFeed": true}` and `metadata.facebook` is `{"type": "post"}`. Give every photo `altText`.
    - One video: `{"type": "reel", "shouldShareToFeed": true}` and `{"type": "reel"}`.
-   - The first post goes out now (`mode: "shareNow"`). Any others go one a day at 5:30 pm Arizona time (`mode: "customScheduled"`), on the first days that have nothing scheduled. Both platforms get the same time. The free plan holds 10 waiting posts per platform: keep the rest in `drop/` for next time and say so.
+   - Google: the Google text, one image, and `metadata.google` is `{"type": "whats_new", "detailsWhatsNew": {"button": "learn_more", "link": "https://haul-monitors.com/<slug>"}}`. Link the service page that fits the job, or the homepage if none does. If the photo is also going on the website, publish the website first.
+   - The first post goes out now (`mode: "shareNow"`). Any others go one a day at 5:30 pm Arizona time (`mode: "customScheduled"`), on the first days that have nothing scheduled. All three get the same time. The free plan holds 10 waiting posts per platform: keep the rest in `drop/` for next time and say so.
 5. Check each post with `get_post`. Log its `id` and `sent`, `scheduled` or `error` for each platform separately. If one platform fails, never repeat the one that worked.
+
+For Google, `sent` only means Google has it. Google then reviews the post, and Buffer may not show it if Google says no. After the very first one, ask the owner to check that it shows on their Google listing.
 
 Instagram captions can't be changed from here after posting, so read the caption once more before `create_post`.
 

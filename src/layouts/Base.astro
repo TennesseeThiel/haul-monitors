@@ -17,12 +17,21 @@ const schema = {
   description: 'Locally owned junk removal and cleanouts in Tempe, Phoenix and nearby cities.',
   url: Astro.site!.href,
   image: new URL('/share.jpg', Astro.site).href,
+  logo: new URL('/icon.png', Astro.site).href,
   telephone: business.tel,
   email: business.email,
   priceRange: '$100 to $550+',
   address: { '@type': 'PostalAddress', addressLocality: 'Tempe', addressRegion: 'AZ', addressCountry: 'US' },
   areaServed: business.cities.map((name) => ({ '@type': 'City', name: `${name}, AZ` })),
   sameAs: business.socials.map((s) => s.url),
+};
+// Google reads the name it shows above our results from this, on the homepage only.
+const website = canonical.pathname === '/' && {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: business.name,
+  alternateName: ['Haul Monitors Junk Removal', 'haul-monitors.com'],
+  url: Astro.site!.href,
 };
 ---
 <!doctype html>
@@ -32,8 +41,11 @@ const schema = {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="robots" content={noindex ? 'noindex' : 'max-image-preview:large'} />
+    {!noindex && <link rel="canonical" href={canonical} />}
+    {/* Google Search can't show an SVG icon, so this one is a PNG. */}
+    <link rel="icon" href="/icon.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preload" href={archivo} as="font" type="font/woff2" crossorigin />
     <meta name="theme-color" content="#ee7b1d" />
     <meta property="og:type" content="website" />
@@ -51,7 +63,7 @@ const schema = {
       window.__taps = [];
       addEventListener('click', (e) => { const b = e.target.closest?.('[data-item]'); if (b && window.__taps) window.__taps.push(b.dataset.item); }, true);
     </script>
-    <script is:inline type="application/ld+json" set:html={JSON.stringify(extra ? [schema, extra] : schema)} />
+    <script is:inline type="application/ld+json" set:html={JSON.stringify([schema, website, extra].filter(Boolean))} />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>

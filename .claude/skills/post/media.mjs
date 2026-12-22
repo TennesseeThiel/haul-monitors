@@ -23,7 +23,7 @@ const USAGE = `node .claude/skills/post/media.mjs <command>
   scan                                  list new files and make pictures of them to look at
   look <video> [--start s] [--seconds n]  more frames from one part of a video
   photo <file> site|spot|social <name>  [--rotate 90] [--crop left,top,width,height (percent)] [--ratio 4:5] [--pad]
-  video <file> site|social <name>       [--start s] [--seconds n] [--sound] [--rotate 90]
+  video <file> site|social <name>       [--start s] [--seconds n] [--sound] [--rotate 90] [--still s]
   log <file or id> '<json>'             add to what is recorded about a file
   done <file>                           move a finished original to drop/done
   check                                 make sure jobs.json and the website's files match`;
@@ -210,11 +210,18 @@ async function video(path, where, name, options) {
     const { stdout } = await run(tool('ffmpeg'), ['-v', 'error', '-i', to, '-frames:v', '1', '-f', 'image2pipe', '-c:v', 'png', '-'], { encoding: 'buffer', maxBuffer: 1e8 });
     await sharp(stdout).jpeg({ quality: 85, mozjpeg: true }).toFile(poster);
   }
+  // Google gets one photo instead of the video, so save a frame of the finished clip.
+  const still = !site && join(READY, `${name}-still.jpg`);
+  if (still) {
+    const { stdout } = await run(tool('ffmpeg'), ['-v', 'error', '-ss', `${Math.min(Number(options.still ?? 1), seconds - 0.5)}`, '-i', to, '-frames:v', '1', '-f', 'image2pipe', '-c:v', 'png', '-'], { encoding: 'buffer', maxBuffer: 1e8 });
+    const frame = await sharp(stdout).metadata();
+    await sharp(stdout).resize(frame.width, Math.min(frame.height, Math.round(frame.width * 1.25)), { fit: 'cover' }).jpeg({ quality: 88, mozjpeg: true }).toFile(still);
+  }
   const { stdout: tags } = await run(tool('ffprobe'), ['-v', 'error', '-show_entries', 'format_tags:stream_tags', '-of', 'json', to]);
   if (/location|gps|\+\d+\.\d+-\d+/i.test(tags)) fail(`${show(to)} still has a location in it. Don't use it.`);
   const made = await probe(to), bytes = (await stat(to)).size;
   if (bytes > (site ? 25 * 2 ** 20 : 100 * 2 ** 20)) fail(`${show(to)} is too big (${bytes} bytes). Use fewer seconds.`);
-  console.log(JSON.stringify({ wrote: show(to), ...(poster && { poster: show(poster) }), seconds: made.seconds, width: made.width, height: made.height, sound, bytes }));
+  console.log(JSON.stringify({ wrote: show(to), ...(poster && { poster: show(poster) }), ...(still && { still: show(still) }), seconds: made.seconds, width: made.width, height: made.height, sound, bytes }));
 }
 
 async function note(ref, json) {
@@ -262,12 +269,12 @@ async function check() {
 const { values: options, positionals: [command, file, where, name] } = parseArgs({
   allowPositionals: true,
   options: {
-    start: { type: 'string' }, seconds: { type: 'string' }, rotate: { type: 'string' }, crop: { type: 'string' },
+    start: { type: 'string' }, seconds: { type: 'string' }, still: { type: 'string' }, rotate: { type: 'string' }, crop: { type: 'string' },
     ratio: { type: 'string' }, pad: { type: 'boolean' }, sound: { type: 'boolean' },
   },
 });
 if (options.rotate && !['90', '180', '270'].includes(options.rotate)) fail('--rotate can be 90, 180 or 270');
-for (const key of ['start', 'seconds']) if (options[key] !== undefined && !(Number(options[key]) >= 0)) fail(`--${key} needs a number`);
+for (const key of ['start', 'seconds', 'still']) if (options[key] !== undefined && !(Number(options[key]) >= 0)) fail(`--${key} needs a number`);
 
 if (command === 'scan') await scan();
 else if (command === 'look' && file) {

@@ -20,6 +20,8 @@ export type ServicePage = {
   sections: { heading: string; body: string }[];
   /** 3 or 4 questions a customer would really ask */
   faqs: Faq[];
+  /** Two other services this customer may need instead */
+  related: [string, string];
 };
 
 export type CityPage = {
