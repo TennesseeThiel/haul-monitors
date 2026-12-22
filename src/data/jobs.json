@@ -1,6 +1,13 @@
 [
   {
     "added": "2026-12-22",
+    "services": ["junk-removal"],
+    "home": true,
+    "caption": "A wood cabinet, a stack of chairs and some bedding, all on one truck.",
+    "media": [{ "type": "photo", "file": "furniture-load-on-truck", "alt": "A Haul Monitors crew member standing on the liftgate in front of a truckload of furniture: a wood cabinet, upholstered chairs and bedding" }]
+  },
+  {
+    "added": "2026-12-22",
     "services": ["commercial-junk-removal"],
     "home": false,
     "caption": "Office copiers and boxes, loaded up and ready to go.",
