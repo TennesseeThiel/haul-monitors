@@ -22,7 +22,7 @@ const VIDEO = /\.(mp4|mov|m4v|webm|3gp)$/i;
 const USAGE = `node .claude/skills/post/media.mjs <command>
   scan                                  list new files and make pictures of them to look at
   look <video> [--start s] [--seconds n]  more frames from one part of a video
-  photo <file> site|social <name>       [--rotate 90] [--crop left,top,width,height (percent)] [--ratio 4:5] [--pad]
+  photo <file> site|spot|social <name>  [--rotate 90] [--crop left,top,width,height (percent)] [--ratio 4:5] [--pad]
   video <file> site|social <name>       [--start s] [--seconds n] [--sound] [--rotate 90]
   log <file or id> '<json>'             add to what is recorded about a file
   done <file>                           move a finished original to drop/done
@@ -163,6 +163,10 @@ async function photo(path, where, name, options) {
   if (where === 'site') {
     to = await sitePath('src/assets/jobs', `${name}.jpg`);
     out = out.resize(2000, 2000, { fit: 'inside', withoutEnlargement: true });
+  } else if (where === 'spot') {
+    // The main photos in the pages themselves. The truck one fills the whole screen.
+    to = await sitePath('src/assets', `${name}.jpg`);
+    out = out.resize(2800, 2800, { fit: 'inside', withoutEnlargement: true });
   } else {
     // Instagram refuses photos taller than 4:5 or wider than 1.91:1.
     const [a, b] = (options.ratio ?? '').split(':').map(Number);
@@ -269,7 +273,7 @@ if (command === 'scan') await scan();
 else if (command === 'look' && file) {
   const path = original(file);
   console.log(JSON.stringify(await frames(path, await idOf(path), { start: Number(options.start ?? 0), seconds: options.seconds && Number(options.seconds) }), null, 2));
-} else if ((command === 'photo' || command === 'video') && file && ['site', 'social'].includes(where)) {
+} else if ((command === 'photo' || command === 'video') && file && ['site', 'social', ...(command === 'photo' ? ['spot'] : [])].includes(where)) {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name ?? '')) fail('The name can only have small letters, numbers and dashes');
   await (command === 'photo' ? photo : video)(original(file), where, name, options);
 } else if (command === 'log' && file && where) await note(file, where);

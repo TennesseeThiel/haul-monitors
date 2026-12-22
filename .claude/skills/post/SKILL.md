@@ -43,6 +43,28 @@ First see whether `--crop`, or a different part of the video, removes it. Then l
 
 Website spots are the service pages, by `slug` in `src/data/services.ts`. Choose one or two that fit. Set `home` only for the very best, because the homepage shows about four. A video goes on the website only if it shows something a photo can't.
 
+### Replacing a photo that is already on the site
+
+The owner wants a better photo to take the place of a weaker one, without being asked. Open the current photo and the new one and compare them at the size they are shown. Replace only when the new one is clearly better **for that spot**: sharper, better lit, or a truer picture of what the words next to it say. If it's close, keep the old one. A photo can also just be added to a service page, so replace there only when the page already has six jobs or the two show the same thing.
+
+| Spot | File now | A new photo must show |
+| --- | --- | --- |
+| Homepage, full width | `truck` in `src/pages/index.astro` | Our whole truck, wide, with room around it. At least 2000 pixels wide. |
+| Homepage, "Two brothers from Tempe" | `crew` in `src/pages/index.astro` | The brothers themselves. If you aren't sure who is in it, ask. |
+| Homepage, "What we haul" | `office` in `src/pages/index.astro` | A real load, upright. Its caption has to change too. |
+| Service pages and homepage jobs | `src/data/jobs.json` | The same kind of job |
+
+### Changing the pages around a photo
+
+The owner has also said you may add or remove photos and sections on any page, and change the wording, when a photo they upload gives you a reason to. Do it when it makes the page more useful to someone in the area looking for that service. Most photos need no wording change at all.
+
+- **Remove** a photo that is weak, out of date, or repeats a better one, even with nothing to put in its place. Close the gap it leaves, so the layout still looks finished.
+- **Add** a section only when the photos and the owner's notes give it something real to say.
+- **Reword** to match what the photo proves, using the words a customer would type, such as "hot tub removal". Say it once, naturally. Don't repeat keywords, list cities, or write text only a search engine would read. Titles, descriptions and headings follow the length rules in `src/data/page-types.ts`, and no two pages share one.
+- **Pictures** help search through true alt text, a clear file name and a caption beside them.
+
+Leave these alone unless the owner asks for that exact change: page addresses, prices and load sizes, phone and email, the quote form and truck, what we won't take, city rules, the brothers' story, the crew page, and whole pages. They are facts only the owner knows, or things that would cost them customers or search ranking.
+
 Facebook and Instagram always get the same picture and the same caption. Several good shots of one job make one post with up to 10 photos, not several posts.
 
 ## 4. Write
@@ -60,6 +82,8 @@ Never publish an original. It can carry the GPS location of a customer's home. T
 - `media.mjs photo <file> site <name>` and `media.mjs photo <file> social <name>`. Options: `--rotate 90`, `--crop left,top,width,height` in percent, `--ratio 4:5`, `--pad`.
 - `media.mjs video <file> site <name>` (up to 20 seconds, silent) and `media.mjs video <file> social <name>` (3 to 90 seconds). Pick the good part with `--start` and `--seconds`.
 
+- `media.mjs photo <file> spot <name>` is only for the three homepage photos in the table above. It keeps more detail.
+
 Name files for what they show, like `garage-full-of-paint-cans`, never for a customer or street. Social photos are cropped to between 4:5 and 1.91:1, so open each finished photo and check that nothing important was cut off. In a post with several photos, give all of them the same `--ratio`.
 
 You can't hear, so social videos go out silent. Use `--sound` only if the owner says the sound is fine.
@@ -71,8 +95,10 @@ If no entry in `drop/log.json` has `"status": "sent"` or `"live"`, show the owne
 ## 7. Publish to the website
 
 1. Add each job to `src/data/jobs.json`: `{"added": "2026-12-22", "services": ["appliance-removal"], "home": false, "caption": "...", "media": [{"type": "photo", "file": "<name>", "alt": "..."}]}`. A before and after is two photos, in that order.
+   To replace a job, swap its entry and delete the old files from `src/assets/jobs/` and `public/jobs/`. To replace a homepage photo, change its `import`, `alt` and any caption in `src/pages/index.astro`, then delete the old file from `src/assets/` if nothing else uses it. Git keeps the old one, so it can come back. Only ever delete site copies, never the owner's originals.
+   The page crops those three photos, and differently on phones. Run `npx astro dev`, take pictures at 1440 and 500 wide (`"/c/Program Files/Google/Chrome/Application/chrome.exe" --headless --hide-scrollbars --virtual-time-budget=8000 --window-size=1440,7000 --screenshot=<full Windows path>.png http://localhost:4321/`), and look. If the crop cuts off the subject, change that photo's `object-position` in `src/styles/global.css`. Stop the server after.
 2. Run `node .claude/skills/post/media.mjs check`, `npx astro check` and `npx astro build`. Fix anything that fails.
-3. Run `git status`. Commit only `src/data/jobs.json`, `src/assets/jobs/` and `public/jobs/`. The GitHub repo is public. If other files have changes, leave them out and mention them.
+3. Run `git status`. Commit only the photos, `src/data/jobs.json` and the page, wording and style changes you made in this run. Read the diff first. The GitHub repo is public. If other files have changes, leave them out and mention them.
 4. Push to `main`. If GitHub refuses, run `git pull --rebase` and push again; never force it. Cloudflare then publishes the site by itself. If the change isn't live after about 5 minutes, automatic publishing may not be connected: tell the owner, and don't try to get around it.
 5. Open the live page and check that the picture is there. For a video, also check that `https://haul-monitors.com/clips/<name>.mp4` answers. Only then log `{"website": {"status": "live", "pages": [...]}}`.
 
@@ -95,4 +121,4 @@ Instagram captions can't be changed from here after posting, so read the caption
 
 Log a decision for every file, including `"decision": "nowhere"` and `"held"`. Run `media.mjs done <file>` for every file that is finished. Leave held and failed files in `drop/`. Never delete the owner's originals.
 
-Then tell the owner, briefly: what went where with links, what is scheduled and when, what you left out and why, and what needs a yes.
+Then tell the owner, briefly: what went where with links, what is scheduled and when, which photos you replaced or removed and why, any wording you changed (old and new), what you left out and why, and what needs a yes. Mention that any of it can be put back.
