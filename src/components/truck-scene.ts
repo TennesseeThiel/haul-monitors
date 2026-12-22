@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { BED, itemById, type ItemId } from '../data/pricing';
 import type { Placed } from '../data/pack';
-import { motionOk } from '../lib/motion';
 
 /** The crew's truck. 1 unit = 1 foot, and the bed floor is y = 0. */
 
@@ -318,7 +317,6 @@ const REV_SECONDS = 0.34;
  */
 export async function createTruckScene(home: HTMLElement, lot: HTMLElement): Promise<TruckScene> {
   await document.fonts.load('900 40px "Archivo Variable"').catch(() => undefined);
-  const still = !motionOk();
 
   const canvas = document.createElement('canvas');
   canvas.className = 'truck-canvas';
@@ -356,7 +354,7 @@ export async function createTruckScene(home: HTMLElement, lot: HTMLElement): Pro
   scene.add(truck);
 
   const puffGeometry = new THREE.IcosahedronGeometry(1, 2);
-  const puffs = Array.from({ length: still ? 0 : 16 }, () => {
+  const puffs = Array.from({ length: 16 }, () => {
     const mesh = new THREE.Mesh(
       puffGeometry,
       new THREE.MeshStandardMaterial({ color: COLOR.cream, transparent: true, opacity: 0, roughness: 1 }),
@@ -439,16 +437,16 @@ export async function createTruckScene(home: HTMLElement, lot: HTMLElement): Pro
     for (const p of puffs) p.mesh.visible = false;
     resize();
     speed = 0;
-    x = still ? 0 : enterX;
-    mode = still ? 'parked' : 'arriving';
-    yaw = still ? REST_YAW : DRIVE_YAW;
+    x = enterX;
+    mode = 'arriving';
+    yaw = DRIVE_YAW;
     yawTarget = REST_YAW;
     settle();
     wake();
   }
 
   function leave() {
-    if (still || mode === 'leaving' || mode === 'gone') return;
+    if (mode === 'leaving' || mode === 'gone') return;
     mode = 'leaving';
     clock = 0;
     speed = 0;
@@ -527,12 +525,11 @@ export async function createTruckScene(home: HTMLElement, lot: HTMLElement): Pro
 
     for (const item of live) {
       const p = item.mesh.position;
-      const k = still ? 1 : Math.min(1, dt * 9);
+      const k = Math.min(1, dt * 9);
       p.x += (item.target.x - p.x) * k;
       p.z += (item.target.z - p.z) * k;
       item.mesh.rotation.y += (item.turn - item.mesh.rotation.y) * k;
-      if (still) p.y = item.target.y;
-      else if (p.y > item.target.y || item.vy > 0) {
+      if (p.y > item.target.y || item.vy > 0) {
         item.vy -= 55 * dt;
         p.y += item.vy * dt;
         if (p.y <= item.target.y) {
@@ -551,12 +548,12 @@ export async function createTruckScene(home: HTMLElement, lot: HTMLElement): Pro
     const push = dt ? THREE.MathUtils.clamp(((speed - beforeSpeed) / dt) * 0.0009, -0.05, 0.06) : 0;
     pitchV += ((push - pitch) * 120 - pitchV * 9) * dt;
     pitch += pitchV * dt;
-    body.position.y = still ? 0 : bob;
-    body.rotation.z = still ? 0 : pitch + bob * 0.05;
+    body.position.y = bob;
+    body.rotation.z = pitch + bob * 0.05;
     if (Math.abs(bob) + Math.abs(bobV) > 0.002 || Math.abs(pitch) + Math.abs(pitchV) > 0.001) busy = true;
 
     const turning = mode === 'arriving' && x < -9 ? DRIVE_YAW : yawTarget;
-    yaw += (turning - yaw) * (still ? 1 : Math.min(1, dt * (mode === 'parked' ? 10 : 5)));
+    yaw += (turning - yaw) * Math.min(1, dt * (mode === 'parked' ? 10 : 5));
     if (Math.abs(turning - yaw) > 0.001) busy = true;
 
     truck.position.x = x;
@@ -671,7 +668,7 @@ export async function createTruckScene(home: HTMLElement, lot: HTMLElement): Pro
       if (slot === lot) return Promise.resolve();
       hold();
       // Already scrolled past the truck, or it is still pulling in: skip the show.
-      if (still || share.get(home)! < 0.4) {
+      if (share.get(home)! < 0.4) {
         moveTo(lot);
         return Promise.resolve();
       }
@@ -697,8 +694,8 @@ export async function createTruckScene(home: HTMLElement, lot: HTMLElement): Pro
           next.push(item!);
         } else {
           const mesh = buildItem(spot.id);
-          mesh.position.set(target.x, still ? target.y : target.y + 9 + next.length * 0.05, target.z);
-          mesh.rotation.y = still ? turn : turn + 0.5;
+          mesh.position.set(target.x, target.y + 9 + next.length * 0.05, target.z);
+          mesh.rotation.y = turn + 0.5;
           cargo.add(mesh);
           next.push({ id: spot.id, mesh, target, turn, vy: 0, landed: false });
         }

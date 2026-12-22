@@ -3,7 +3,7 @@ import { business } from '../data/business';
 import { pack } from '../data/pack';
 import { DAYS_AHEAD, dayLabel, phoenixDay, slots } from '../data/schedule';
 import { MAX_ITEMS, estimate, itemById, items, summarize, tiers, type ItemId } from '../data/pricing';
-import { glideTo, motionOk } from '../lib/motion';
+import { glideTo } from '../lib/motion';
 import { usPhone } from '../lib/phone';
 import type { TruckScene } from './truck-scene';
 
@@ -150,7 +150,7 @@ export default function Quote({ heading = 'Junk removal in Tempe.', accent, intr
     reopen();
     const truck = scene.current;
     const plainClick = !event.metaKey && !event.ctrlKey && !event.shiftKey && event.button === 0;
-    if (!truck || !plainClick || !motionOk()) return;
+    if (!truck || !plainClick) return;
     event.preventDefault();
     const arrive = () => {
       if (location.hash !== '#request') history.pushState(null, '', '#request');
