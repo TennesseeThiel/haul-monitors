@@ -7,7 +7,5 @@ export const business = {
   socials: [
     { name: 'Instagram', url: 'https://www.instagram.com/haulmonitors/' },
     { name: 'Facebook', url: 'https://www.facebook.com/profile.php?id=61590355953685' },
-    { name: 'TikTok', url: 'https://www.tiktok.com/@haulmonitors' },
-    { name: 'LinkedIn', url: 'https://www.linkedin.com/company/haul-monitors/' },
   ],
 };
