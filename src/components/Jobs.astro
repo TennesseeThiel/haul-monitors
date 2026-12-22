@@ -1,0 +1,29 @@
+---
+import { Picture } from 'astro:assets';
+import type { ShownJob } from '../data/jobs';
+
+interface Props { jobs: ShownJob[]; heading: string }
+const { jobs, heading } = Astro.props;
+---
+{jobs.length > 0 && (
+  <section class:list={['jobs', { few: jobs.length === 1 }]}>
+    <h2>{heading}</h2>
+    <div class="jobs-grid">
+      {jobs.map((job) => (
+        <figure class:list={{ pair: job.media.length === 2 }}>
+          <div class="shots">
+            {job.media.map((m, i) => m.type === 'video'
+              ? <video controls muted loop playsinline preload="none" poster={m.picture.src} width={m.picture.width} height={m.picture.height} aria-label={m.alt} src={`/clips/${m.file}.mp4`} />
+              : (
+                <div class="shot">
+                  <Picture src={m.picture} formats={['avif', 'webp']} widths={[400, 700, 1100]} sizes="(min-width: 960px) 30vw, (min-width: 640px) 45vw, 100vw" alt={m.alt} />
+                  {job.media.length === 2 && <span>{i ? 'After' : 'Before'}</span>}
+                </div>
+              ))}
+          </div>
+          <figcaption>{job.caption}</figcaption>
+        </figure>
+      ))}
+    </div>
+  </section>
+)}

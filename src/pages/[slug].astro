@@ -4,6 +4,8 @@ import Quote from '../components/Quote';
 import { services } from '../data/services';
 import { cities } from '../data/cities';
 import { business } from '../data/business';
+import { jobsFor } from '../data/jobs';
+import Jobs from '../components/Jobs.astro';
 
 export function getStaticPaths() {
   return [
@@ -56,6 +58,8 @@ const schema = service && {
       </aside>
     </section>
   )}
+
+  {service && <Jobs jobs={jobsFor(service.slug)} heading="From our jobs" />}
 
   <section class="faq">
     <h2>Good to know</h2>

@@ -12,3 +12,6 @@ dist/
 
 # Original phone photos. Kept out of git because they can carry GPS locations.
 photos/
+
+# Photos and videos waiting to be posted. Originals can carry GPS locations.
+drop/

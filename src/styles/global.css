@@ -147,6 +147,17 @@
   .detail a { text-decoration: underline; }
   aside h2 + * { margin-top: 1rem; font-size: 1.125rem; }
   aside { max-width: 44rem; }
+  .jobs { background: var(--color-ink); color: var(--color-cream); padding: clamp(3rem, 7vw, 6.5rem) clamp(1rem, 4vw, 3.5rem); }
+  .jobs :focus-visible { outline-color: var(--color-cream); }
+  .jobs-grid { margin-top: 2.2rem; display: grid; gap: 2rem 1.5rem; }
+  .shots { display: grid; gap: 0.5rem; }
+  .pair .shots { grid-template-columns: 1fr 1fr; }
+  .shot { position: relative; }
+  .shots img, .shots video { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 1rem; background: #000; }
+  .shots video { object-fit: contain; }
+  .shot span { position: absolute; left: 0.7rem; bottom: 0.7rem; padding: 0.25rem 0.7rem; border-radius: 0.5rem; background: var(--color-cream); color: var(--color-ink); font-weight: 760; }
+  .jobs figcaption { margin-top: 0.7rem; max-width: 40ch; font-size: 1.125rem; font-weight: 560; }
+
   .faq { background: var(--color-peach); padding: clamp(3rem, 7vw, 6.5rem) clamp(1rem, 4vw, 3.5rem); }
   .faq dl { margin-top: 2rem; display: grid; gap: 2rem clamp(2rem, 6vw, 5rem); }
   .faq dt { font-weight: 760; font-size: 1.2rem; line-height: 1.3; }
@@ -197,6 +208,8 @@
   .request .wide { grid-column: 1 / -1; }
   .how ol, .services ul, .faq dl { grid-template-columns: 1fr 1fr; }
   .book { grid-template-columns: 1fr 1fr auto; }
+  .jobs:not(.few) .jobs-grid { grid-template-columns: 1fr 1fr; }
+  .pair { grid-column: span 2; }
   .foot-links ul { columns: 2; }
 }
 
@@ -211,6 +224,11 @@
   .top nav a:hover, .call:hover { text-decoration: underline; }
   .hero.quiet { min-height: 0; }
   .detail { grid-template-columns: 1.4fr 0.9fr; }
+  .jobs:not(.few) .jobs-grid { grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
+  .jobs-grid:not(:has(figure:nth-child(3))) { max-width: 62rem; }
+  .jobs.few { display: grid; grid-template-columns: 0.8fr 1fr; gap: clamp(2rem, 6vw, 6rem); align-items: center; }
+  .few .jobs-grid { margin-top: 0; max-width: 32rem; }
+  .few .jobs-grid:has(.pair) { max-width: 52rem; }
   .prices { grid-template-columns: 0.85fr 1.15fr; }
   .lot { height: auto; min-height: 17rem; margin: 0; grid-area: 2 / 1; }
   .request-copy, .sent { grid-area: 1 / 1; }
