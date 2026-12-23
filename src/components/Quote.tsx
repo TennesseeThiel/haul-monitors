@@ -5,6 +5,7 @@ import { DAYS_AHEAD, dayLabel, phoenixDay, slots } from '../data/schedule';
 import { MAX_ITEMS, estimate, itemById, items, summarize, tiers, type ItemId } from '../data/pricing';
 import { glideTo } from '../lib/motion';
 import { usPhone } from '../lib/phone';
+import { quoteSent, sourceForForm } from '../lib/track';
 import type { TruckScene } from './truck-scene';
 
 const MAX_PHOTOS = 6;
@@ -179,6 +180,7 @@ export default function Quote({ heading = 'Junk removal in Tempe.', accent, intr
     setError(null);
     setStatus('sending');
     data.set('items', JSON.stringify(load));
+    data.set('source', sourceForForm());
     data.delete('photos');
     for (const photo of await Promise.all(photos.map(shrink))) data.append('photos', photo);
     try {
@@ -186,6 +188,8 @@ export default function Quote({ heading = 'Junk removal in Tempe.', accent, intr
       const result = (await response.json().catch(() => ({}))) as { error?: string; field?: string };
       if (response.ok) {
         choosePhotos(null);
+        // 201 means a real request was saved, not a bot being humored.
+        if (response.status === 201) quoteSent();
         return setStatus('sent');
       }
       setStatus('idle');

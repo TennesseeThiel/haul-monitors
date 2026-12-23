@@ -4,6 +4,7 @@ import { business } from '../../data/business';
 import { canRequest, isSlot } from '../../data/schedule';
 import { prettyPhone, when } from '../../lib/leads';
 import { usPhone } from '../../lib/phone';
+import { readSource, sourceLabel } from '../../lib/source';
 import { savePhoto } from '../../lib/photos';
 import { visitorKey } from '../../lib/visitor';
 import { MAX_ITEMS, estimate, itemById, summarize, type ItemId } from '../../data/pricing';
@@ -81,6 +82,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const notes = text('notes', 1500);
   const load = parseItems(text('items', 4000) || '[]');
   const digits = usPhone(phone);
+  const from = readSource(text('source', 6000));
 
   if (!name) return reply({ error: 'Please add your name.', field: 'name' }, 400);
   if (!digits) return reply({ error: 'Please enter a 10-digit phone number.', field: 'phone' }, 400);
@@ -115,9 +117,11 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   try {
     await env.LEADS.prepare(
-      'INSERT INTO leads (id, name, phone, zip, day, slot, notes, items, estimate, photo_keys) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      `INSERT INTO leads (id, name, phone, zip, day, slot, notes, items, estimate, photo_keys, source, campaign, ad, keyword, click_id, landing)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-      .bind(id, name, digits, zip, day, slot, notes, summary, price, JSON.stringify(keys))
+      .bind(id, name, digits, zip, day, slot, notes, summary, price, JSON.stringify(keys),
+        from.source, from.campaign, from.ad, from.keyword, from.click_id, from.landing)
       .run();
   } catch (problem) {
     console.error('Lead could not be saved', id, problem);
@@ -134,6 +138,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       `When: ${when({ day, slot })}`,
       `Haul: ${summary}`,
       `Estimate: ${price}`,
+      `Found us: ${[sourceLabel(from.source), from.campaign].filter(Boolean).join(', ')}`,
       notes && `Notes: ${notes}`,
       keys.length > 0 && `Photos: ${keys.length}`,
       keys.length < photos.length && `${photos.length - keys.length} photo(s) didn't save. Ask them to text those to you.`,

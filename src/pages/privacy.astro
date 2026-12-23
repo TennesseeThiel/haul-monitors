@@ -1,0 +1,19 @@
+---
+import Base from '../layouts/Base.astro';
+import { business } from '../data/business';
+import { googleAds } from '../data/ads';
+---
+<Base title="Privacy | Haul Monitors" description="What Haul Monitors keeps when you ask for a quote or tap our number, what we use it for, and how to have it deleted.">
+  <section class="plain">
+    <h1>Privacy</h1>
+    <h2>What you send us</h2>
+    <p>When you ask for a quote we keep your name, phone number, ZIP code, the items and day you picked, your notes and any photos. When you call or text, we may write down the same things. We use them to price the job, reach you and do the pickup.</p>
+    <h2>How you found us</h2>
+    <p>Your browser remembers how you first got here, such as a search, a link or an ad, for up to 90 days. If you ask for a quote or tap our phone number, we save that along with it. It tells us which ads are worth paying for.</p>
+    {googleAds.id && <p>We advertise with Google. Its code runs on this site and uses cookies, so Google can count when an ad leads to a call or a quote. We have turned off using those visits to show you personalized ads.</p>}
+    <h2>Who sees it</h2>
+    <p>Our crew does. The companies that run our website, email and calendar store it for us. We don’t sell it.</p>
+    <h2>Deleting it</h2>
+    <p>Email <a href={`mailto:${business.email}`}>{business.email}</a> or call <a href={`tel:${business.tel}`}>{business.phone}</a> and we’ll delete what we have about you.</p>
+  </section>
+</Base>

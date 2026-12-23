@@ -3,6 +3,7 @@ import '@fontsource-variable/archivo/wdth.css';
 import '../styles/global.css';
 import archivo from '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url';
 import { business } from '../data/business';
+import { googleAds } from '../data/ads';
 import { services } from '../data/services';
 import { cities } from '../data/cities';
 
@@ -64,6 +65,24 @@ const website = canonical.pathname === '/' && {
       addEventListener('click', (e) => { const b = e.target.closest?.('[data-item]'); if (b && window.__taps) window.__taps.push(b.dataset.item); }, true);
     </script>
     <script is:inline type="application/ld+json" set:html={JSON.stringify([schema, website, extra].filter(Boolean))} />
+    <script>
+      import { rememberSource, watchCalls } from '../lib/track';
+      rememberSource();
+      watchCalls();
+    </script>
+    {googleAds.id && (
+      <>
+        <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${googleAds.id}`} />
+        <script is:inline define:vars={{ id: googleAds.id }}>
+          window.dataLayer = window.dataLayer || [];
+          window.gtag = function () { dataLayer.push(arguments); };
+          gtag('js', new Date());
+          // Only used to count calls and quotes, never to follow people around with ads.
+          gtag('set', 'allow_ad_personalization_signals', false);
+          gtag('config', id);
+        </script>
+      </>
+    )}
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -84,6 +103,7 @@ const website = canonical.pathname === '/' && {
         <nav aria-label="Social media">
           {business.socials.map((s) => <a href={s.url} rel="noopener">{s.name}</a>)}
         </nav>
+        <a href="/privacy">Privacy</a>
       </div>
     </footer>
   </body>

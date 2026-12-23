@@ -14,6 +14,7 @@ export default defineConfig({
       ALERTS: bindings.sendEmail({ allowedDestinationAddresses: ['info@haul-monitors.com'] }),
       LOGIN_LIMIT: bindings.rateLimit({ namespace: '1001', simple: { limit: 5, period: 60 } }),
       QUOTE_LIMIT: bindings.rateLimit({ namespace: '1002', simple: { limit: 6, period: 60 } }),
+      TAP_LIMIT: bindings.rateLimit({ namespace: '1003', simple: { limit: 10, period: 60 } }),
       CREW_PASSWORD: bindings.secret(),
       ASSETS: bindings.assets(),
     },

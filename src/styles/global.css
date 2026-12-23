@@ -183,6 +183,25 @@
   .crew dd { overflow-wrap: anywhere; }
   .crew dd a, .crew .link { text-decoration: underline; font-weight: 650; }
   .crew .notes { white-space: pre-wrap; }
+  .crew > header form { display: flex; align-items: center; gap: 1.2rem; }
+  .crew > header a.link { display: inline-flex; align-items: center; }
+  .add { margin-bottom: 2rem; padding: 0.4rem 1.1rem; border-radius: 0.9rem; background: var(--color-peach); }
+  .add summary { min-height: 2.75rem; padding-block: 0.6rem; font-weight: 700; cursor: pointer; }
+  .add form { margin: 0.4rem 0 0.8rem; }
+  .add .button.light { background: var(--color-ink); color: var(--color-cream); }
+  .book textarea { width: 100%; padding: 0.6rem 0.8rem; border: 2px solid #a3694a; border-radius: 0.6rem; background: white; }
+  .results-range { display: flex; flex-wrap: wrap; gap: 0 1.4rem; margin-top: 0.4rem; }
+  .crew .results-range .link { display: inline-flex; align-items: center; }
+  .results-range [aria-current] { text-decoration: none; }
+  .results { width: 100%; margin-top: 1rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .results th, .results td { padding: 0.6rem 0.3rem; text-align: right; vertical-align: top; }
+  .results th:first-child { padding-left: 0; text-align: left; overflow-wrap: anywhere; }
+  .results thead th { font-size: 0.85rem; vertical-align: bottom; }
+  .results tbody { border-top: 1px solid #e3bd93; }
+  .results .part th { padding-left: 0.8rem; font-weight: 450; }
+  .results .part th, .results .part td { padding-top: 0; }
+  .results tfoot { border-top: 2px solid var(--color-ink); font-weight: 700; }
+  .crew .fine { margin-top: 1rem; max-width: 40rem; }
   .crew .link { min-height: 2.75rem; }
   .photos:not(:empty) { margin-top: 0.9rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 0.5rem; }
   .photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 0.5rem; background: var(--color-peach); }
@@ -195,6 +214,12 @@
   .book input, .book select, .login input { width: 100%; min-height: 3.1rem; padding: 0.6rem 0.8rem; border: 2px solid #a3694a; border-radius: 0.6rem; background: white; }
   .login form { margin-top: 1.2rem; display: grid; gap: 1rem; max-width: 24rem; }
   .crew .error { margin-block: 1rem; }
+
+  .plain { padding: clamp(6.5rem, 11vw, 9rem) clamp(1rem, 4vw, 3.5rem) clamp(3rem, 6vw, 5.5rem); background: var(--color-cream); }
+  .plain h1 { font-size: clamp(2.05rem, 4.7vw, 4rem); }
+  .plain h2 { margin-top: 2rem; font-size: 1.5rem; }
+  .plain p { margin-top: 0.6rem; max-width: 42rem; }
+  .plain a { text-decoration: underline; }
 
   .foot { background: var(--color-orange); padding: clamp(3rem, 6vw, 5.5rem) clamp(1rem, 4vw, 3.5rem) 2rem; }
   .foot-big { font-size: clamp(1.9rem, 5vw, 4.2rem); }
@@ -211,6 +236,7 @@
   .request .wide { grid-column: 1 / -1; }
   .how ol, .services ul, .faq dl { grid-template-columns: 1fr 1fr; }
   .book { grid-template-columns: 1fr 1fr auto; }
+  .book .full { grid-column: 1 / -1; }
   .jobs:not(.few) .jobs-grid { grid-template-columns: 1fr 1fr; }
   .pair { grid-column: span 2; }
   .foot-links ul { columns: 2; }
@@ -241,6 +267,17 @@
   .how ol { grid-template-columns: repeat(4, 1fr); }
   .services-grid { grid-template-columns: 1.5fr 0.8fr; column-gap: clamp(2rem, 6vw, 6rem); align-items: center; }
   .truck-photo { aspect-ratio: 21 / 9; }
+}
+
+/* On phones each name gets its own line, with its numbers underneath. */
+@media (max-width: 639px) {
+  .results tr { display: grid; grid-template-columns: repeat(4, 1fr) 1.4fr; padding-block: 0.5rem; }
+  .results th, .results td { padding: 0.1rem 0; text-align: left; }
+  .results tr > :last-child { text-align: right; }
+  .results th:first-child { grid-column: 1 / -1; }
+  .results thead th:first-child { display: none; }
+
+  .results .part th { padding-left: 0.8rem; }
 }
 
 @media (max-width: 400px) {

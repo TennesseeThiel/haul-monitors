@@ -5,6 +5,8 @@ export type Lead = {
   id: string; created_at: string; status: 'new' | 'booked' | 'done' | 'closed';
   name: string; phone: string; zip: string; day: string; slot: string;
   notes: string; items: string; estimate: string; photo_keys: string;
+  via: 'form' | 'phone'; source: string; campaign: string; ad: string; keyword: string;
+  click_id: string; landing: string; paid: number | null; done_at: string | null;
 };
 
 export const prettyPhone = (digits: string) => `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;

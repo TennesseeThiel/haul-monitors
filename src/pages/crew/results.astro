@@ -1,0 +1,78 @@
+---
+import '@fontsource-variable/archivo/wdth.css';
+import '../../styles/global.css';
+import { env } from 'cloudflare:workers';
+import { isCrew } from '../../lib/crew-auth';
+import { sourceLabel } from '../../lib/source';
+
+export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+Astro.response.headers.set('Referrer-Policy', 'no-referrer');
+if (!(await isCrew(Astro.cookies))) return Astro.redirect('/crew', 303);
+
+const ranges = { '30': 'Last 30 days', '90': 'Last 90 days', all: 'All time' };
+const asked = Astro.url.searchParams.get('days') ?? '30';
+const range = (Object.hasOwn(ranges, asked) ? asked : '30') as keyof typeof ranges;
+const since = range === 'all' ? '-100 years' : `-${range} days`;
+
+type Counts = { taps: number; asked: number; booked: number; done: number; earned: number };
+type Row = Counts & { source: string; campaign: string; ad: string; keyword: string };
+const { results: rows } = await env.LEADS.prepare(
+  `SELECT source, campaign, ad, keyword, SUM(taps) taps, SUM(asked) asked, SUM(booked) booked, SUM(done) done, SUM(earned) earned FROM (
+     SELECT source, campaign, ad, keyword, 1 taps, 0 asked, 0 booked, 0 done, 0 earned FROM taps WHERE created_at > datetime('now', ?1)
+     UNION ALL
+     SELECT source, campaign, ad, keyword, 0, 1, status IN ('booked', 'done'), status = 'done', CASE WHEN status = 'done' THEN COALESCE(paid, 0) ELSE 0 END
+     FROM leads WHERE created_at > datetime('now', ?1)
+   ) GROUP BY source, campaign, ad, keyword`,
+).bind(since).all<Row>();
+
+const add = (list: Counts[]): Counts => list.reduce(
+  (sum, r) => ({ taps: sum.taps + r.taps, asked: sum.asked + r.asked, booked: sum.booked + r.booked, done: sum.done + r.done, earned: sum.earned + r.earned }),
+  { taps: 0, asked: 0, booked: 0, done: 0, earned: 0 },
+);
+const best = (a: Counts, b: Counts) => b.earned - a.earned || b.done - a.done || b.booked - a.booked || b.asked - a.asked || b.taps - a.taps;
+const groups = [...new Set(rows.map((r) => r.source))]
+  .map((source) => {
+    const mine = rows.filter((r) => r.source === source);
+    const parts = mine.map((r) => ({ ...r, name: [r.campaign, r.ad, r.keyword].filter(Boolean).join(', ') })).filter((r) => r.name).sort(best);
+    return { label: sourceLabel(source), total: add(mine), parts };
+  })
+  .sort((a, b) => best(a.total, b.total));
+const cells = (c: Counts) => [c.taps, c.asked, c.booked, c.done, `$${c.earned.toLocaleString('en-US')}`];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Results | Haul Monitors</title>
+    <link rel="icon" href="/icon.png" type="image/png" sizes="192x192" />
+  </head>
+  <body class="crew">
+    <header>
+      <a class="wordmark" href="/">Haul Monitors</a>
+      <form><a class="link" href="/crew">Jobs</a></form>
+    </header>
+    <main>
+      <h1>What brings in jobs</h1>
+      <nav class="results-range" aria-label="Dates">
+        {Object.entries(ranges).map(([key, label]) => <a class="link" href={`/crew/results?days=${key}`} aria-current={key === range ? 'page' : undefined}>{label}</a>)}
+      </nav>
+      {groups.length === 0 ? <p class="fine">Nothing yet for these dates.</p> : (
+        <table class="results">
+          <thead><tr><th scope="col">Found us through</th><th scope="col">Call taps</th><th scope="col">Asked</th><th scope="col">Booked</th><th scope="col">Done</th><th scope="col">Earned</th></tr></thead>
+          {groups.map((group) => (
+            <tbody>
+              <tr><th scope="row">{group.label}</th>{cells(group.total).map((c) => <td>{c}</td>)}</tr>
+              {group.parts.map((part) => <tr class="part"><th scope="row">{part.name}</th>{cells(part).map((c) => <td>{c}</td>)}</tr>)}
+            </tbody>
+          ))}
+          <tfoot><tr><th scope="row">Total</th>{cells(add(rows)).map((c) => <td>{c}</td>)}</tr></tfoot>
+        </table>
+      )}
+      <p class="fine">Asked counts quote forms plus the calls and texts you add on the jobs page. A call tap means someone tapped the number on the website, not that they got through. Jobs count from the day they first asked.</p>
+    </main>
+  </body>
+</html>

@@ -5,6 +5,8 @@ import { env } from 'cloudflare:workers';
 import { isCrew, isSetUp, logIn, logOut } from '../../lib/crew-auth';
 import { visitorKey } from '../../lib/visitor';
 import { calendarLink, prettyPhone, textLink, when, type Lead } from '../../lib/leads';
+import { usPhone } from '../../lib/phone';
+import { isSource, sourceLabel, sources, type Source } from '../../lib/source';
 import { TIME_ZONE, isDay, isSlot, slots } from '../../data/schedule';
 
 export const prerender = false;
@@ -35,8 +37,36 @@ if (Astro.request.method === 'POST') {
       return Astro.redirect('/crew', 303);
     }
     problem = 'Pick a day and a window to book it.';
-  } else if (crew && ['new', 'done', 'closed'].includes(get('status'))) {
-    await env.LEADS.prepare('UPDATE leads SET status = ? WHERE id = ?').bind(get('status'), get('id')).run();
+  } else if (crew && action === 'done') {
+    const typed = get('paid').replace(/[$,\s]/g, '');
+    const paid = typed === '' ? null : Math.round(Number(typed));
+    if (paid === null || (paid >= 0 && paid <= 50_000)) {
+      await env.LEADS.prepare("UPDATE leads SET status = 'done', done_at = datetime('now'), paid = ? WHERE id = ?").bind(paid, get('id')).run();
+      return Astro.redirect('/crew', 303);
+    }
+    problem = 'Type what they paid as a plain number, like 250.';
+  } else if (crew && action === 'add') {
+    const name = get('name').trim().slice(0, 80);
+    const phone = usPhone(get('phone'));
+    const zip = get('zip').trim();
+    const [kind, value = ''] = get('from').split(':');
+    if (!name || !phone) problem = 'Add their name and a 10-digit phone number.';
+    else if (zip && !/^\d{5}$/.test(zip)) problem = 'Use a 5-digit ZIP code, or leave it blank.';
+    else {
+      const id = crypto.randomUUID();
+      const tap = kind === 'tap' ? await env.LEADS.prepare('SELECT * FROM taps WHERE id = ? AND lead_id IS NULL').bind(value).first<Source>() : null;
+      const source = tap?.source ?? (kind === 'said' && isSource(value) ? value : 'unknown');
+      await env.LEADS.batch([
+        env.LEADS.prepare(
+          `INSERT INTO leads (id, name, phone, zip, notes, items, estimate, via, source, campaign, ad, keyword, click_id, landing)
+           VALUES (?, ?, ?, ?, ?, 'See notes', 'Not set', 'phone', ?, ?, ?, ?, ?, ?)`,
+        ).bind(id, name, phone, zip, get('notes').trim().slice(0, 1500), source, tap?.campaign ?? '', tap?.ad ?? '', tap?.keyword ?? '', tap?.click_id ?? '', tap?.landing ?? ''),
+        ...(tap ? [env.LEADS.prepare('UPDATE taps SET lead_id = ? WHERE id = ?').bind(id, value)] : []),
+      ]);
+      return Astro.redirect('/crew', 303);
+    }
+  } else if (crew && ['new', 'closed'].includes(get('status'))) {
+    await env.LEADS.prepare('UPDATE leads SET status = ?, done_at = NULL WHERE id = ?').bind(get('status'), get('id')).run();
     return Astro.redirect('/crew', 303);
   }
 }
@@ -49,6 +79,11 @@ const [fresh, booked, finished] = crew
       env.LEADS.prepare("SELECT * FROM leads WHERE status IN ('done', 'closed') ORDER BY created_at DESC LIMIT 100"),
     ])).map((r) => r.results)
   : [];
+type Tap = Source & { id: string; created_at: string; page: string };
+const taps = crew
+  ? (await env.LEADS.prepare("SELECT * FROM taps WHERE lead_id IS NULL AND created_at > datetime('now', '-3 days') ORDER BY created_at DESC LIMIT 20").all<Tap>()).results
+  : [];
+const origin = (from: Pick<Source, 'campaign' | 'keyword'> & { source: string }) => [sourceLabel(from.source), from.campaign, from.keyword].filter(Boolean).join(', ');
 const groups = [
   { title: 'New', leads: fresh ?? [], empty: 'No new requests right now.' },
   { title: 'Booked', leads: booked ?? [], empty: 'Nothing booked yet.' },
@@ -69,7 +104,7 @@ const received = (utc: string) =>
   <body class="crew">
     <header>
       <a class="wordmark" href="/">Haul Monitors</a>
-      {crew && <form method="post"><button name="action" value="logout" class="link">Log out</button></form>}
+      {crew && <form method="post"><a class="link" href="/crew/results">Results</a><button name="action" value="logout" class="link">Log out</button></form>}
     </header>
     <main>
       {problem && <p class="error" role="alert">{problem}</p>}
@@ -84,7 +119,31 @@ const received = (utc: string) =>
             </form>
           ) : <p>No crew password is set yet, so this page is locked.</p>}
         </section>
-      ) : groups.map((group) => (group.leads.length > 0 || group.empty) && (
+      ) : (<>
+        <details class="add" open={problem !== '' && Astro.request.method === 'POST'}>
+          <summary>Add a job from a call or text</summary>
+          <form method="post" class="book">
+            <label>Name<input name="name" maxlength="80" required /></label>
+            <label>Phone<input name="phone" type="tel" maxlength="30" required /></label>
+            <label>ZIP (optional)<input name="zip" inputmode="numeric" maxlength="5" /></label>
+            <label class="full">How did they find us?
+              <select name="from">
+                <option value="said:unknown">Don’t know</option>
+                {taps.length > 0 && (
+                  <optgroup label="Tapped our number on the website">
+                    {taps.map((tap) => <option value={`tap:${tap.id}`}>{received(tap.created_at)}: {origin(tap)}</option>)}
+                  </optgroup>
+                )}
+                <optgroup label="They told us">
+                  {Object.entries(sources).filter(([key]) => !['unknown', 'direct'].includes(key)).map(([key, label]) => <option value={`said:${key}`}>{label}</option>)}
+                </optgroup>
+              </select>
+            </label>
+            <label class="full">What are we hauling? (optional)<textarea name="notes" rows="2" maxlength="1500"></textarea></label>
+            <button class="button light" name="action" value="add">Add job</button>
+          </form>
+        </details>
+        {groups.map((group) => (group.leads.length > 0 || group.empty) && (
         <section>
           <h2>{group.title}{group.leads.length > 0 && <span>{group.leads.length}</span>}</h2>
           {group.leads.length === 0 && <p>{group.empty}</p>}
@@ -100,10 +159,12 @@ const received = (utc: string) =>
                 <dl>
                   <div><dt>Haul</dt><dd>{lead.items}</dd></div>
                   <div><dt>Estimate</dt><dd>{lead.estimate}</dd></div>
-                  <div><dt>ZIP</dt><dd>{lead.zip}</dd></div>
+                  {lead.zip && <div><dt>ZIP</dt><dd>{lead.zip}</dd></div>}
                   <div><dt>Phone</dt><dd><a href={`tel:+1${lead.phone}`}>{prettyPhone(lead.phone)}</a></dd></div>
                   {lead.notes && <div><dt>Notes</dt><dd class="notes">{lead.notes}</dd></div>}
-                  <div><dt>Sent</dt><dd>{received(lead.created_at)}</dd></div>
+                  <div><dt>Found us</dt><dd>{origin(lead)}</dd></div>
+                  <div><dt>{lead.via === 'phone' ? 'Added' : 'Sent'}</dt><dd>{received(lead.created_at)}</dd></div>
+                  {lead.status === 'done' && <div><dt>Paid</dt><dd>{lead.paid === null ? 'Not filled in' : `$${lead.paid.toLocaleString('en-US')}`}</dd></div>}
                 </dl>
                 <div class="photos">
                   {(JSON.parse(lead.photo_keys) as string[]).map((key, i) => (
@@ -127,9 +188,15 @@ const received = (utc: string) =>
                     </form>
                   </>
                 )}
+                {lead.status === 'booked' && (
+                  <form method="post" class="book paid">
+                    <input type="hidden" name="id" value={lead.id} />
+                    <label>What did they pay?<input name="paid" inputmode="decimal" maxlength="10" placeholder="$" value={lead.paid ?? ''} /></label>
+                    <button class="button light" name="action" value="done">Job done</button>
+                  </form>
+                )}
                 <form method="post" class="status">
                   <input type="hidden" name="id" value={lead.id} />
-                  {lead.status === 'booked' && <button class="link" name="status" value="done">Job done</button>}
                   {open && <button class="link" name="status" value="closed">Didn’t work out</button>}
                   {!open && <button class="link" name="status" value="new">Reopen</button>}
                 </form>
@@ -137,7 +204,8 @@ const received = (utc: string) =>
             );
           })}
         </section>
-      ))}
+      ))}</>)}
     </main>
+    {crew && <script is:inline>try { localStorage.setItem('hm-crew', '1'); } catch { /* fine */ }</script>}
   </body>
 </html>
